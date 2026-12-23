@@ -13,5 +13,5 @@ run() {
 run ruff ruff check .
 run format ruff format --check .
 run shellcheck shellcheck tests/gate.sh
-run unit env PYTHONPATH=src python3 -m unittest discover -s tests
+run unit env PYTHONPATH=src python3 -m unittest discover -s tests -t tests
 exit "$failed"

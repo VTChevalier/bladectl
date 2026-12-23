@@ -12,8 +12,14 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13"
 classifiers = ["Operating System :: POSIX :: Linux"]
 
+[project.scripts]
+bladectl = "bladectl.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+bladectl = ["profiles/*.json"]
 
 [tool.ruff]
 required-version = ">=0.17.3"
