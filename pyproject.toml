@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bladectl"
+version = "0.0.0"
+description = "Linux control of Razer Blade laptops' embedded controller over USB HID"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+classifiers = ["Operating System :: POSIX :: Linux"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+required-version = ">=0.17.3"
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ANN", "D", "W505"]
+ignore = ["D1"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 80

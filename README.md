@@ -1,41 +1,31 @@
 # bladectl
 
-Linux control of Razer Blade laptops' embedded controller: performance
-mode, CPU and GPU power levels, fan speed and Max Fan, over USB HID
-(`/dev/hidraw`). A small Python library and CLI with no dependencies
-beyond the standard library.
+Linux control of the embedded controller in Razer Blade laptops: performance mode, CPU and GPU power levels, fan speed and Max Fan, over USB HID (`/dev/hidraw`). One Python package and CLI, standard library only.
 
-**Status: early development.** Nothing here writes to hardware yet.
+**Status:** early development; nothing writes to hardware yet.
 
-> Not affiliated with, endorsed by or supported by Razer Inc. "Razer" and
-> "Blade" are trademarks of Razer Inc., used here only to name the
-> hardware this tool works with.
+Not affiliated with or endorsed by Razer Inc. "Razer" and "Blade" are trademarks of Razer Inc., used only to identify compatible hardware.
 
 ## Supported models
 
 | Model | USB ID | Tier |
 | --- | --- | --- |
-| Blade 16 (2023), RZ09-0483 | `1532:029F` | supported (tested by the maintainer) |
+| Blade 16 (2023), RZ09-0483 | `1532:029F` | supported |
 
-Every other model is unsupported. bladectl describes each laptop in a
-data profile with one of three tiers:
+Other models can be described by a profile in the `community` or `experimental` tier; they are not supported. Experimental profiles require `--experimental` for any write, at the user's own risk. See [architecture](docs/architecture.md#model-profiles).
 
-- **supported**: tested by the maintainer.
-- **community**: tested and contributed by an owner of that model.
-- **experimental**: generated from your own laptop's evidence (a read-only
-  probe, a USB capture of the vendor's software changing modes); writes
-  need `--experimental` and are entirely at your own risk.
+## Requirements
 
-## Design rules
+Linux, Python ≥ 3.13, and read/write access to the laptop's hidraw device.
 
-- Writes only the commands and values a profile allows; refuses a laptop
-  without a profile.
-- Reads every setting back after writing it; `--dry-run` prints each write
-  instead of sending it.
-- Restores firmware defaults when it fails.
-- Profiles are built from observed behaviour (clean-room): no vendor code
-  is copied.
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md): design, protocol, model profiles, safety
+- [docs/development.md](docs/development.md): developing, testing, releasing
+- [docs/decisions.md](docs/decisions.md): settled decisions
+- [AGENTS.md](AGENTS.md): instructions for AI coding agents
+- [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The protocol implementation is derived from [razer-ctl](https://github.com/sqmagellan/razer-ctl) (MIT).
