@@ -2,7 +2,7 @@
 
 Linux control of the embedded controller in Razer Blade laptops: performance mode, CPU and GPU power levels, fan speed and Max Fan, over USB HID (`/dev/hidraw`). One Python package and CLI, standard library only.
 
-**Status:** early development; reads only, no write commands yet.
+**Status:** early development: reads, and checked writes of mode, CPU and GPU level, Max Fan and the fan set point on the supported model.
 
 Not affiliated with or endorsed by Razer Inc. "Razer" and "Blade" are trademarks of Razer Inc., used only to identify compatible hardware.
 
@@ -30,6 +30,22 @@ sudo bladectl state
 | `bladectl devices` | list Razer hidraw nodes and each model's tier |
 | `bladectl state [--json]` | read mode, CPU/GPU levels, fans, Max Fan, EC temperatures; exit 2 if a read failed |
 | `bladectl probe [--json]` | send each known read command once and report whether the model answers |
+| `bladectl set KEY=VALUE... [--dry-run] [--json]` | change `mode` (`silent`, `balanced`, `custom`), `cpu` and `gpu` level and `max-fan` (Custom only) or `fan` (`auto` or an RPM) |
+| `bladectl restore [--dry-run] [--json]` | Silent, automatic fan, Max Fan off |
+
+```sh
+sudo bladectl set mode=custom cpu=medium gpu=high max-fan=on --dry-run
+sudo bladectl restore
+```
+
+Every write is planned before it is sent: its values must be in the model's profile, and no
+state after a single write may match a forbidden combination (on the Blade 16, CPU level
+Boost or Overclock with GPU level High). Each write is read back and sent again if the EC
+ignored it; a write that never shows restores Silent. Unset keys keep the current mode and
+levels, and the fan returns to auto unless `fan=RPM` is given. A manual set point may only
+raise the fans: in manual mode the EC holds the set point and does not follow heat. Exit
+codes: 0 ok, 1 error or refused (nothing sent), 2 a read failed, 3 a write failed and Silent
+was restored, 4 restoring failed too.
 
 ## Documentation
 

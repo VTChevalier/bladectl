@@ -59,7 +59,6 @@ class ProfileTest(unittest.TestCase):
     def test_blade_16_2023_is_the_supported_model(self):
         profile = models.find(0x1532, 0x029F)
         self.assertEqual((profile.tier, profile.model), ("supported", "RZ09-0483"))
-        self.assertEqual(profile.writes, frozenset())
         self.assertIsNone(models.find(0x1532, 0x0001))
 
     def test_unknown_format_or_tier_is_refused(self):
