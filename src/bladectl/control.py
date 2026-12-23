@@ -175,11 +175,14 @@ def _writes(current: Settings, target: Settings) -> list[tuple[str, object, bool
         # state.rs), so the write may be dropped to leave a forbidden state.
         writes.append(("max_fan", False, target.perf_mode != "custom"))
     mode = (target.perf_mode, target.fan_mode)
-    if (current.perf_mode, current.fan_mode) != mode:
+    is_mode_sent = (current.perf_mode, current.fan_mode) != mode
+    if is_mode_sent:
         writes.append(("mode", mode, False))
     if target.perf_mode == "custom":
         for name in CLUSTERS:
-            if getattr(current, name) != getattr(target, name):
+            # A stored level reads back in Custom without raising the GPU's
+            # power limit; only a level sent after the mode does (decision 006).
+            if is_mode_sent or getattr(current, name) != getattr(target, name):
                 writes.append((name, getattr(target, name), False))
     if target.max_fan and not current.max_fan:
         writes.append(("max_fan", True, False))
@@ -349,6 +352,25 @@ def _finish(transport: Transport, target: Settings) -> Settings:
     return final
 
 
+def _restore_unread(
+    transport: Transport, profile: Profile, sleep: Sleep
+) -> tuple[list[Step], Settings]:
+    """Write the safe mode without a plan, for an EC whose settings don't read.
+
+    Leaving Custom clears Max Fan, so the mode alone is the safe state; the
+    levels, which may be what doesn't read, act only in Custom.
+    """
+    safe = profile.restore
+    if COMMANDS["mode"] not in profile.writes:
+        raise Refused(f"{profile.name} does not allow {COMMANDS['mode']:#06x}")
+    target = Settings(safe["perf_mode"], safe["fan_mode"], max_fan=safe["max_fan"])
+    step = Step("mode", (target.perf_mode, target.fan_mode), target)
+    execute(transport, [step], sleep)
+    if ec.max_fan(transport) != target.max_fan:
+        raise NotApplied(f"max fan is not {'on' if target.max_fan else 'off'}")
+    return [step], target
+
+
 def restore(
     transport: Transport,
     profile: Profile,
@@ -359,12 +381,20 @@ def restore(
 ) -> tuple[list[Step], Settings]:
     """Put the profile's safe settings back (Silent, auto fan, Max Fan off).
 
+    Settings that don't read (zones that differ, an unknown byte) don't stop
+    it: the safe mode is then written without a plan. A dry run raises.
+
     Returns:
         The steps planned and the settings read after them; for a dry run
         or when nothing differs, the current settings.
     """
     _writable(profile, experimental)
-    current, fan_now = read_settings(transport)
+    try:
+        current, fan_now = read_settings(transport)
+    except (ReplyError, ValueError):
+        if dry_run:
+            raise
+        return _restore_unread(transport, profile, sleep)
     safe = profile.restore
     target = replace(
         current,

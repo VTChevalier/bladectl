@@ -45,3 +45,10 @@ which can only be measured by holding them low. The EC does not raise a manual s
 with heat, so the caller owns the temperatures. Amends 004. Forbids: making it the default,
 and a caller that holds a low set point without watching temperatures and restoring.
 
+## 006: entering Custom sends both levels
+
+2026-12-23. A change that writes the mode into Custom also writes the CPU and GPU level, even
+when they read back as wanted. Why: on the Blade 16 (2023), entering Custom with GPU High
+stored but not sent left the GPU's power limit at 140 W; sent, it was 175 W. The read-back is
+the same in both cases, so it cannot show the difference. Amends 004. Forbids: treating a
+stored level as applied when the mode is written. Reopen if a model applies stored levels.

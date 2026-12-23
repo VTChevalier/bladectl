@@ -58,7 +58,8 @@ The first three match the vendor's own traffic captured on a Blade 16 (2023) (ra
 `data/README.md`); the set point follows razer-ctl's `set_fan_rpm`, measured on `0x029F`
 (the vendor sends `1` as its first argument). A write must echo its arguments (razer-ctl
 `_send_command`). Leaving Custom clears Max Fan, and the levels stay stored outside Custom:
-they apply again when Custom is entered.
+they read back when Custom is entered again, but the GPU's power limit follows only a level
+sent after the mode, so entering Custom always sends both (decision 006).
 
 ## Model profiles
 
@@ -95,4 +96,5 @@ A change is planned before anything is sent (`control.plan`, a pure function):
    a write the EC acknowledged and ignored is sent again, up to three times.
 4. When a write never shows, or the EC refuses it, the profile's safe settings are restored
    (Silent, automatic fan, Max Fan off on the supported model) and the error names whether
-   the restore held. `--dry-run` reads the state and prints the plan without writing.
+   the restore held. When the settings don't read, `restore` writes the safe mode without a
+   plan. `--dry-run` reads the state and prints the plan without writing.
