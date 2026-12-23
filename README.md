@@ -2,7 +2,7 @@
 
 Linux control of the embedded controller in Razer Blade laptops: performance mode, CPU and GPU power levels, fan speed and Max Fan, over USB HID (`/dev/hidraw`). One Python package and CLI, standard library only.
 
-**Status:** early development; nothing writes to hardware yet.
+**Status:** early development; reads only, no write commands yet.
 
 Not affiliated with or endorsed by Razer Inc. "Razer" and "Blade" are trademarks of Razer Inc., used only to identify compatible hardware.
 
@@ -16,7 +16,20 @@ Other models can be described by a profile in the `community` or `experimental` 
 
 ## Requirements
 
-Linux, Python ≥ 3.13, and read/write access to the laptop's hidraw device.
+Linux, Python ≥ 3.13, and read/write access to the laptop's hidraw device (a udev rule is provided).
+
+## Install and use
+
+```sh
+pipx install git+https://github.com/VTChevalier/bladectl
+sudo bladectl state
+```
+
+| Command | Does |
+|---|---|
+| `bladectl devices` | list Razer hidraw nodes and each model's tier |
+| `bladectl state [--json]` | read mode, CPU/GPU levels, fans, Max Fan, EC temperatures; exit 2 if a read failed |
+| `bladectl probe [--json]` | send each known read command once and report whether the model answers |
 
 ## Documentation
 

@@ -1,0 +1,16 @@
+{
+  "format": "bladectl-profile/1",
+  "name": "Blade 16 (2023)",
+  "model": "RZ09-0483",
+  "vid": "0x1532",
+  "pid": "0x029f",
+  "tier": "supported",
+  "reads": ["0x0d82", "0x0d87", "0x0d81", "0x0d88", "0x078f", "0x0d85", "0x078c", "0x0084"],
+  "writes": [],
+  "forbidden": [
+    {"cpu_level": ["boost", "overclock"], "gpu_level": ["high"],
+     "evidence": "the combination shut this laptop down under load on Windows"}
+  ],
+  "fan_rpm": {"floor": 2000, "ceiling": 5000, "max_fan": 4700},
+  "evidence": "razer-ctl v0.9.8 librazer/tests/ec/0x029f-blade16-2023.json (MIT); maintainer hardware"
+}

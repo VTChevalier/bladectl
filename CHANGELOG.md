@@ -6,4 +6,5 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Read-only EC access over hidraw: `devices`, `state` and `probe`, with the Blade 16 (2023) profile.
 - Repository structure, documentation, gate and CI.
