@@ -84,7 +84,8 @@ A change is planned before anything is sent (`control.plan`, a pure function):
 
 1. The target is checked against the profile: each value allowed, Max Fan and a manual fan
    only in the modes that take them, a set point a multiple of 100 within the RPM range and
-   not below the fans' current speed, and the target itself not forbidden.
+   not below the fans' current speed (unless the caller passes `below_auto`), and the target
+   itself not forbidden.
 2. The writes are ordered so that the state after every single write is allowed: Max Fan off
    while still in Custom, the mode, the levels in whichever order avoids a forbidden pair,
    Max Fan on, the set point. Entering Custom applies the stored levels, so a stored

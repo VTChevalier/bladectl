@@ -35,3 +35,13 @@ that skips the plan, an override of a forbidden combination, and fixed write ord
 are not checked. Rejected: checking only the target, which lets a two-write change pass
 through the forbidden pair; trusting the write's acknowledgement. Reopen if a model needs a
 write that cannot be read back.
+
+## 005: a set point below the fans' speed is an explicit opt-in
+
+2026-12-23. `apply(..., below_auto=True)` and `set --below-auto` allow a manual set point
+below the fans' current speed; the default still refuses it, and every other check stands.
+Why: a quiet profile may hold the fans low and let the GPU's own temperature target slow it,
+which can only be measured by holding them low. The EC does not raise a manual set point
+with heat, so the caller owns the temperatures. Amends 004. Forbids: making it the default,
+and a caller that holds a low set point without watching temperatures and restoring.
+

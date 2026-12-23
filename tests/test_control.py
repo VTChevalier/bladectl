@@ -116,6 +116,20 @@ class PlanTest(unittest.TestCase):
             kinds(steps), ["mode balanced, fan manual", "fan set point 3500 RPM"]
         )
 
+    def test_below_auto_allows_a_lower_set_point_and_nothing_else(self):
+        current = Settings("balanced", cpu_level="medium", gpu_level="low")
+        low = replace(current, fan_mode="manual", fan_rpm=2000)
+        steps = control.plan(current, low, PROFILE, 3400, below_auto=True)
+        self.assertEqual(
+            kinds(steps), ["mode balanced, fan manual", "fan set point 2000 RPM"]
+        )
+        for target in (
+            replace(low, fan_rpm=1900),  # under the profile's floor
+            replace(low, perf_mode="silent"),  # Silent takes no manual fan
+        ):
+            with self.subTest(target), self.assertRaises(Refused):
+                control.plan(current, target, PROFILE, 3400, below_auto=True)
+
     def test_max_fan_goes_off_before_leaving_custom(self):
         current = Settings("custom", cpu_level="medium", gpu_level="high", max_fan=True)
         target = Settings("silent", cpu_level="medium", gpu_level="high")

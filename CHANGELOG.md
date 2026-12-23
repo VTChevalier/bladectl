@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- `set --below-auto` (`apply(below_auto=True)`): a manual fan set point below the fans'
+  current speed, for supervised tests; the default still refuses it (decision 005).
 - Checked writes: `set` (mode, CPU and GPU level, Max Fan, fan set point) and `restore`, with
   `--dry-run`. Each change is planned so that no state after a single write matches a
   forbidden combination, every write is read back and resent if ignored, and a failed write
