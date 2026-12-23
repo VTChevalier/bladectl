@@ -16,7 +16,7 @@ Other models can be described by a profile in the `community` or `experimental` 
 
 ## Requirements
 
-Linux, Python ≥ 3.13, and read/write access to the laptop's hidraw device (a udev rule is provided).
+Linux, Python ≥ 3.13, and read/write access to the laptop's hidraw device.
 
 ## Documentation
 
