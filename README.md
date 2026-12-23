@@ -43,7 +43,8 @@ state after a single write may match a forbidden combination (on the Blade 16, C
 Boost or Overclock with GPU level High). Each write is read back and sent again if the EC
 ignored it; a write that never shows restores Silent. Unset keys keep the current mode and
 levels, and the fan returns to auto unless `fan=RPM` is given. A manual set point may only
-raise the fans: in manual mode the EC holds the set point and does not follow heat. Exit
+raise the fans: in manual mode the EC holds the set point and does not follow heat.
+`--below-auto` allows a lower one for a supervised test that watches temperatures. Exit
 codes: 0 ok, 1 error or refused (nothing sent), 2 a read failed, 3 a write failed and Silent
 was restored, 4 restoring failed too.
 

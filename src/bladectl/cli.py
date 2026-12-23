@@ -13,7 +13,7 @@ commands:
   devices                 list Razer hidraw nodes and their profile tier
   state [--json]          read mode, power levels, fans, Max Fan, EC temperatures
   probe [--json]          send each known read command once and report the answer
-  set KEY=VALUE... [--dry-run] [--json] [--experimental]
+  set KEY=VALUE... [--dry-run] [--json] [--experimental] [--below-auto]
                           change the EC: mode=silent|balanced|custom,
                           cpu=low|medium|high, gpu=low|medium|high (Custom),
                           max-fan=on|off (Custom), fan=auto|RPM
@@ -24,7 +24,9 @@ A write is planned first: every value must be allowed by the model's
 profile and no state after a single write may match a forbidden
 combination; each write is read back, and a failed one restores Silent.
 Unset keys keep the current mode and levels; the fan goes back to auto
-unless fan=RPM is given, a manual set point that may only raise the fans.
+unless fan=RPM is given, a manual set point that may only raise the fans;
+--below-auto allows a lower one, which holds whatever the heat: watch the
+temperatures and run restore.
 Needs read/write access to the hidraw node (root, or a udev rule).
 
 exit: 0 ok, 1 error or refused (nothing sent), 2 a read failed,
@@ -221,6 +223,8 @@ def write(words: list[str], flags: set[str], restoring: bool) -> int:
     """Run set or restore; exit 3 or 4 when a write failed."""
     pairs = {} if restoring else parse_pairs(words)
     dry_run, experimental = "--dry-run" in flags, "--experimental" in flags
+    if "--below-auto" in flags and restoring:
+        raise UsageError("--below-auto applies to set only")
     device, target = _open()
     try:
         profile = _profile(target)
@@ -236,6 +240,7 @@ def write(words: list[str], flags: set[str], restoring: bool) -> int:
                 profile,
                 dry_run=dry_run,
                 experimental=experimental,
+                below_auto="--below-auto" in flags,
             )
     except control.WriteFailed as error:
         _err(str(error))
@@ -252,7 +257,7 @@ def write(words: list[str], flags: set[str], restoring: bool) -> int:
 
 
 READS = {"devices": devices, "state": state, "probe": probe}
-WRITE_FLAGS = {"--dry-run", "--json", "--experimental"}
+WRITE_FLAGS = {"--dry-run", "--json", "--experimental", "--below-auto"}
 
 
 def main(argv: list[str] | None = None) -> int:

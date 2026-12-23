@@ -124,7 +124,13 @@ def read_settings(transport: Transport) -> tuple[Settings, int]:
     return settings, speed
 
 
-def _check(current: Settings, target: Settings, profile: Profile, fan_now: int) -> None:
+def _check(
+    current: Settings,
+    target: Settings,
+    profile: Profile,
+    fan_now: int,
+    below_auto: bool,
+) -> None:
     if not profile.writes:
         raise Refused(f"{profile.name} has no write commands")
     allowed = profile.allowed
@@ -150,7 +156,7 @@ def _check(current: Settings, target: Settings, profile: Profile, fan_now: int) 
         unchanged = current.fan_mode == "manual" and current.fan_rpm == rpm
         # In manual the EC holds the set point and does not raise the fans
         # with heat, so a set point is only ever a floor above their speed.
-        if rpm < fan_now and not unchanged:
+        if rpm < fan_now and not unchanged and not below_auto:
             raise Refused(
                 f"fan set point {rpm} is below the fans' {fan_now} RPM: a manual "
                 "set point does not follow heat, so it may only raise them"
@@ -219,7 +225,12 @@ def _simulate(
 
 
 def plan(
-    current: Settings, target: Settings, profile: Profile, fan_now: int = 0
+    current: Settings,
+    target: Settings,
+    profile: Profile,
+    fan_now: int = 0,
+    *,
+    below_auto: bool = False,
 ) -> list[Step]:
     """Order the writes that take current to target, or refuse.
 
@@ -228,7 +239,7 @@ def plan(
             below the fans' speed, or no order of the writes that keeps
             every state after a single write out of the forbidden ones.
     """
-    _check(current, target, profile, fan_now)
+    _check(current, target, profile, fan_now, below_auto)
     writes = _writes(current, target)
     orders = itertools.permutations(writes)
     if any(optional for _, _, optional in writes):
@@ -376,9 +387,14 @@ def apply(
     *,
     dry_run: bool = False,
     experimental: bool = False,
+    below_auto: bool = False,
     sleep: Sleep = time.sleep,
 ) -> tuple[list[Step], Settings]:
     """Plan and send a change; after a failed write, restore the safe state.
+
+    A manual set point below the fans' speed is refused unless below_auto:
+    the EC then holds it whatever the heat, so the caller must watch the
+    temperatures and restore.
 
     Returns:
         The steps planned and the settings read after them; for a dry run
@@ -393,7 +409,7 @@ def apply(
         current, fan_now = read_settings(transport)
     except ValueError as error:  # a mode or level byte bladectl cannot name
         raise Refused(f"cannot read the EC's settings: {error}") from error
-    steps = plan(current, target, profile, fan_now)
+    steps = plan(current, target, profile, fan_now, below_auto=below_auto)
     if dry_run or not steps:
         return steps, current
     try:
