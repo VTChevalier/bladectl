@@ -9,6 +9,7 @@ from fake_ec import CUSTOM, WRITES, FakeEC
 from bladectl import control, models
 from bladectl.control import Refused, Settings, WriteFailed
 from bladectl.ec import CpuLevel, FanMode, GpuLevel, PerfMode
+from bladectl.packet import ReplyError
 
 PROFILE = models.find(0x1532, 0x029F)
 SILENT, BALANCED = 5, 0
@@ -63,6 +64,21 @@ class PlanTest(unittest.TestCase):
         steps = control.plan(current, NIGHT, PROFILE)
         self.assertEqual(kinds(steps), ["gpu level high", "max fan on"])
         self.assertEqual(steps[-1].after, NIGHT)
+
+    def test_entering_custom_sends_levels_the_ec_already_stores(self):
+        stored = Settings("silent", cpu_level="low", gpu_level="high")
+        target = replace(stored, perf_mode="custom")
+        levels = ["cpu level low", "gpu level high"]
+        self.assertEqual(
+            kinds(control.plan(stored, target, PROFILE)),
+            ["mode custom, fan auto", *levels],
+        )
+        manual = replace(target, fan_mode="manual", fan_rpm=4500)
+        self.assertEqual(
+            kinds(control.plan(target, manual, PROFILE)),
+            ["mode custom, fan manual", *levels, "fan set point 4500 RPM"],
+        )
+        self.assertEqual(control.plan(target, target, PROFILE), [])
 
     def test_levels_are_ordered_around_the_forbidden_pair(self):
         boost_low = Settings("custom", cpu_level="boost", gpu_level="low")
@@ -158,11 +174,17 @@ class ApplyTest(unittest.TestCase):
         ec = fake(SILENT, cpu=1, gpu=0)
         steps, final = control.apply(ec, NIGHT, PROFILE, sleep=no_sleep)
         self.assertEqual(final, NIGHT)
-        self.assertEqual(writes(ec), [0x0D02, 0x0D02, 0x0D07, 0x070F])
+        self.assertEqual(writes(ec), [0x0D02, 0x0D02, 0x0D07, 0x0D07, 0x070F])
         self.assertEqual(ec.sent[0][0], 0x0D82)  # starts with a read
         self.assertEqual(
             [args for command, args in ec.sent if command in WRITES],
-            [b"\x01\x01\x04\x00", b"\x01\x02\x04\x00", b"\x01\x02\x02", b"\x02"],
+            [
+                b"\x01\x01\x04\x00",
+                b"\x01\x02\x04\x00",
+                b"\x01\x01\x01",
+                b"\x01\x02\x02",
+                b"\x02",
+            ],
         )
 
     def test_an_ignored_write_is_sent_again(self):
@@ -217,7 +239,7 @@ class ApplyTest(unittest.TestCase):
     def test_dry_run_sends_only_reads(self):
         ec = fake(SILENT)
         steps, settings = control.apply(ec, NIGHT, PROFILE, dry_run=True)
-        self.assertEqual(len(steps), 3)  # mode, gpu level, max fan
+        self.assertEqual(len(steps), 4)  # mode, both levels, max fan
         self.assertEqual(settings.perf_mode, "silent")
         self.assertEqual(writes(ec), [])
 
@@ -236,6 +258,19 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(
             (final.perf_mode, final.fan_mode, final.fan_rpm), ("silent", "auto", None)
         )
+
+    def test_restore_writes_silent_when_the_settings_do_not_read(self):
+        diverged = fake(CUSTOM, cpu=1, gpu=2, pmc=0x02)
+        diverged.state["perf"] = [(CUSTOM, 0), (SILENT, 0)]
+        for name, ec in (("zones", diverged), ("level", fake(CUSTOM, cpu=9))):
+            with self.subTest(name):
+                with self.assertRaises((ReplyError, ValueError)):
+                    control.restore(ec, PROFILE, dry_run=True, sleep=no_sleep)
+                self.assertEqual(writes(ec), [])
+                _, final = control.restore(ec, PROFILE, sleep=no_sleep)
+                self.assertEqual(final, Settings("silent"))
+                self.assertEqual(ec.state["perf"], [(SILENT, 0), (SILENT, 0)])
+                self.assertFalse(ec.state["pmc"] & 0x02)
 
     def test_an_experimental_profile_needs_the_flag(self):
         experimental = replace(PROFILE, tier="experimental")

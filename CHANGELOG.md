@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Entering Custom always sends the CPU and GPU level. A level the EC already stored was
+  skipped, which left the GPU's power limit at 140 W instead of 175 W (decision 006).
+- `restore` writes Silent even when the EC's settings don't read, such as zones that differ.
+
 ### Added
 
 - `set --below-auto` (`apply(below_auto=True)`): a manual fan set point below the fans'
