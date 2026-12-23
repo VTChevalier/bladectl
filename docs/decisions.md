@@ -21,3 +21,17 @@ hard-coding one model. Reopen if a model needs behaviour a profile cannot expres
 2026-12-22. The package uses only the standard library (`fcntl` ioctls on hidraw). Why: it
 installs on a stock distribution and runs as root from a system service without a venv.
 Rejected: hidapi bindings, a Rust port of razer-ctl. Reopen if hidraw cannot serve a model.
+
+## 004: writes are planned as single steps, each state checked
+
+2026-12-22. A change is planned before any write is sent: the state after each single write
+is computed and checked against the profile's forbidden combinations, the writes are ordered
+to keep every step allowed, and every write is read back and sent again if ignored; a failed
+write restores the safe settings. Manual fan set points may only raise the fans. Why: on the
+maintainer's unit one combination of levels powered the laptop off under load, the levels
+are written one at a time, entering Custom applies the stored levels, the EC acknowledges
+some writes it ignores, and a manual set point does not follow heat. Forbids: a write path
+that skips the plan, an override of a forbidden combination, and fixed write orders that
+are not checked. Rejected: checking only the target, which lets a two-write change pass
+through the forbidden pair; trusting the write's acknowledgement. Reopen if a model needs a
+write that cannot be read back.
